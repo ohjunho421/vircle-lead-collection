@@ -151,6 +151,13 @@ export function buildNotionProperties(
         }
         break;
       }
+      case 'status': {
+        const v = value as string;
+        if (v) {
+          properties[field.header] = { status: { name: v } };
+        }
+        break;
+      }
       case 'multi_select': {
         const arr = (value as string[]) || [];
         if (arr.length > 0) {

@@ -53,19 +53,36 @@ function matchOption(
   return '';
 }
 
+/** 쉼표/줄바꿈 구분 결과를 정해진 보기 목록과 매칭해 정규값 배열로 반환 */
+function matchOptions(
+  result: string | null,
+  options: readonly string[]
+): string[] {
+  if (!isMeaningful(result)) return [];
+  const out = new Set<string>();
+  for (const piece of result.split(/[,，\n]/)) {
+    const matched = matchOption(piece, options);
+    if (matched) out.add(matched);
+  }
+  return [...out];
+}
+
 function buildCategoryFetch(brandName: string, homepage: string): URLFetch {
   const context = homepage ? ` 공식 홈페이지: ${homepage}.` : '';
-  const prompt = `한국 커머스 브랜드 "${brandName}"의 업종(카테고리)을 한 단어로 분류해주세요.${context}
+  const prompt = `한국 커머스 브랜드 "${brandName}"의 업종(카테고리)을 분류해주세요.${context}
 
-**분류 규칙(반드시 준수):**
-- 화장품/뷰티/코스메틱 브랜드면 정확히 "뷰티 ❌" 로만 답하세요.
-- 식음료/외식/F&B/식품 브랜드면 정확히 "F&B ❌" 로만 답하세요.
-- 그 외에는 다음 중 가장 가까운 한국어 카테고리 한 단어로만 답하세요: 패션·의류, 리빙/홈, 디지털/가전, 유아동, 반려동물, 스포츠/레저, 헬스/건강기능식품
-- 위 보기에 없으면 가장 자연스러운 한국어 카테고리 한 단어로만 답하세요.
+**다음 보기 중 정확히 하나만 출력하세요:**
+- 패션·의류
+- 라이프스타일 (리빙/홈/잡화/디지털 등 생활 전반)
+- 스포츠·아웃도어
+- 뷰티 ❌ (화장품/뷰티/코스메틱)
+- F&B ❌ (식음료/외식/식품)
+- 기타
 
-**응답 형식:** 카테고리 한 단어만. 설명 금지. 모르면 "정보 없음".`;
+**규칙:** 화장품·뷰티는 반드시 "뷰티 ❌", 식음료·외식은 반드시 "F&B ❌". 그 외는 위 보기 중 가장 가까운 것.
+**응답 형식:** 보기 문구 하나만 그대로. 설명 금지. 모르면 "정보 없음".`;
   const systemPrompt =
-    '당신은 한국 이커머스 브랜드의 업종을 분류하는 전문가입니다. 화장품/뷰티는 반드시 "뷰티 ❌", 식음료/외식은 반드시 "F&B ❌" 로 표기하세요. 정해진 형식의 한 단어만 출력하세요.';
+    '당신은 한국 이커머스 브랜드의 업종을 분류하는 전문가입니다. 화장품/뷰티는 반드시 "뷰티 ❌", 식음료/외식은 반드시 "F&B ❌" 로 표기하고, 제시된 보기 문구 하나만 출력하세요.';
 
   return createPerplexityUrlFetch(
     '카테고리',
@@ -74,10 +91,11 @@ function buildCategoryFetch(brandName: string, homepage: string): URLFetch {
     result => {
       const cleaned = result.replace(/\n.*$/s, '').trim();
       if (!isMeaningful(cleaned)) return null;
-      if (cleaned.includes('뷰티')) return '뷰티 ❌';
+      if (cleaned.includes('뷰티') || cleaned.includes('화장품')) {
+        return '뷰티 ❌';
+      }
       if (cleaned.includes('F&B') || cleaned.includes('FnB')) return 'F&B ❌';
-      const words = cleaned.split(/\s+/);
-      return words[0] ?? null;
+      return matchOption(cleaned, SELECT_OPTIONS.category) || null;
     },
     40
   );
@@ -169,21 +187,32 @@ function buildCurrentToolsFetch(brandName: string, homepage: string): URLFetch {
 
 function buildMainPainFetch(brandName: string, homepage: string): URLFetch {
   const context = homepage ? ` 공식 홈페이지: ${homepage}.` : '';
-  const prompt = `한국 커머스 브랜드 "${brandName}"의 업종/규모를 고려해 정산·재무·채널관리 측면에서 겪을 법한 주요 Pain(고충)을 추정해주세요.${context}
+  const options = SELECT_OPTIONS.mainPain;
+  const prompt = `버클(vircle)은 리테일·커머스 브랜드용 CRM 플랫폼으로, 채널별 "고객 데이터 수집(Connect)"과 "타겟 캠페인(Engage)"으로 재구매·LTV를 높여줍니다.
+브랜드 "${brandName}"가 겪을 법한 Pain을 아래 보기에서 고르세요.${context}
 
-**응답 형식:** "추정상, ..." 형태로 1~2문장의 간결한 가설만. 추정임을 전제로 작성. 모르면 "정보 없음".`;
+**보기(해당되는 것 1~3개, 쉼표로 구분):**
+- 데이터 수집 (플랫폼 의존이 커서 고객 식별/연락처 확보가 안 됨)
+- CRM 캠페인 (재구매 유도·타겟 캠페인 운영이 약함)
+- 대시보드 (채널 통합 고객/매출 분석 부재)
+- 보증서 (정품 보증서 기반 고객 확보 미활용)
+- 플랫폼→DTC 전환 (플랫폼 매출 의존 → 자사몰/DTC 전환 필요)
+- 광고 효율 (신규 획득 광고 효율 저하)
+
+**규칙:** 위 보기 문구만 사용. 브랜드의 채널 구조(플랫폼 비중 높을수록 데이터 수집·플랫폼→DTC 전환 Pain↑)를 근거로 추정.
+**응답 형식:** 보기 문구를 쉼표로 구분해 1~3개. 설명 금지. 모르면 "정보 없음".`;
   const systemPrompt =
-    '당신은 한국 커머스 브랜드의 정산/재무/채널 운영 컨설턴트입니다. 추정 가설임을 전제로 1~2문장의 간결한 Pain 가설만 작성하세요.';
+    '당신은 vircle(버클) CRM 솔루션 컨설턴트입니다. 제시된 Pain 보기 문구만 사용해 해당되는 것을 쉼표로 구분해 출력하세요.';
 
   return createPerplexityUrlFetch(
     '주요 Pain',
     prompt,
     systemPrompt,
     result => {
-      const cleaned = result.trim();
-      return isMeaningful(cleaned) ? cleaned : null;
+      const matched = matchOptions(result, options);
+      return matched.length > 0 ? matched.join(', ') : null;
     },
-    200
+    120
   );
 }
 
@@ -192,22 +221,29 @@ function buildRecommendedProductsFetch(
   homepage: string
 ): URLFetch {
   const context = homepage ? ` 공식 홈페이지: ${homepage}.` : '';
-  const prompt = `한국 커머스 브랜드 "${brandName}"의 정산·재무·채널관리 Pain 을 해결할 수 있는 추천 솔루션 키워드를 제안해주세요.${context}
+  const options = SELECT_OPTIONS.recommendedProducts;
+  const prompt = `버클(vircle) 제품 중 브랜드 "${brandName}"에 추천할 것을 고르세요.${context}
 
-예: 채널 정산 자동화, 매출 통합 대시보드, 재고 연동, ERP 연동 자동화 등.
-**응답 형식:** 추천 키워드를 쉼표로 구분한 한 줄. 모르면 "정보 없음". 설명 금지.`;
+**버클 제품(해당되는 것 1~3개, 쉼표로 구분):**
+- Connect (채널별 고객 데이터 수집·식별 — 플랫폼 의존/자사몰·오프라인 보유 브랜드에 적합)
+- Engage (수집된 고객 대상 타겟 캠페인 — 재구매·LTV 향상)
+- Dashboard (채널 통합 고객/매출 분석)
+- 보증서 (정품 보증서 발급을 통한 고객 데이터 확보)
+
+**규칙:** 위 제품명만 사용. 플랫폼 비중이 높으면 Connect 우선, 고객풀이 있으면 Engage 추가.
+**응답 형식:** 제품명을 쉼표로 구분해 1~3개. 설명 금지. 모르면 "Connect".`;
   const systemPrompt =
-    '당신은 한국 커머스 SaaS 솔루션 컨설턴트입니다. 추천 솔루션 키워드만 쉼표로 구분해 한 줄로 답하세요.';
+    '당신은 vircle(버클) 솔루션 컨설턴트입니다. 제시된 제품명(Connect/Engage/Dashboard/보증서)만 사용해 추천 제품을 쉼표로 구분해 출력하세요.';
 
   return createPerplexityUrlFetch(
     '추천 프로덕트',
     prompt,
     systemPrompt,
     result => {
-      const cleaned = result.replace(/\n.*$/s, '').trim();
-      return isMeaningful(cleaned) ? cleaned : null;
+      const matched = matchOptions(result, options);
+      return matched.length > 0 ? matched.join(', ') : null;
     },
-    120
+    80
   );
 }
 
@@ -253,14 +289,6 @@ function runPerplexityBatch(
   }
 
   return results;
-}
-
-function splitList(value: string | null): string[] {
-  if (!isMeaningful(value)) return [];
-  return value
-    .split(/[,，]/)
-    .map(item => item.trim())
-    .filter(item => item.length > 0);
 }
 
 /**
@@ -344,8 +372,11 @@ export function enrichLead(brandName: string, homepage?: string): LeadRecord {
     if (isMeaningful(batch.currentTools)) {
       record.currentTools = batch.currentTools;
     }
-    if (isMeaningful(batch.mainPain)) record.mainPain = batch.mainPain;
-    record.recommendedProducts = splitList(batch.recommendedProducts);
+    record.mainPain = matchOptions(batch.mainPain, SELECT_OPTIONS.mainPain);
+    record.recommendedProducts = matchOptions(
+      batch.recommendedProducts,
+      SELECT_OPTIONS.recommendedProducts
+    );
   } catch (error) {
     Logger.log(`⚠️ Perplexity 배치 처리 실패: ${(error as Error).toString()}`);
   }

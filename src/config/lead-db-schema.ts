@@ -15,6 +15,7 @@ export type NotionPropertyType =
   | 'number'
   | 'date'
   | 'select'
+  | 'status'
   | 'multi_select'
   | 'rich_text'
   | 'formula';
@@ -42,13 +43,13 @@ export interface LeadRecord {
   contactPosition: string;
   email: string;
   phone: string;
-  mainPain: string;
+  mainPain: string[];
   recommendedProducts: string[];
   keyEvent90d: string;
   keyEventDate: string; // ISO yyyy-MM-dd 또는 ''
   nextMeetingDate: string; // ISO yyyy-MM-dd 또는 ''
   nextMeetingAgenda: string;
-  recontactTrigger: string;
+  recontactTrigger: string[];
   currentTools: string;
   memo: string;
 }
@@ -72,7 +73,7 @@ export const LEAD_FIELDS: LeadFieldDef[] = [
   { key: 'inflowDate', header: '유입일', type: 'date' },
   { key: 'fitTier', header: 'Fit Tier', type: 'formula' },
   { key: 'fitScore', header: 'Fit Score', type: 'formula' },
-  { key: 'status', header: '현재 상태', type: 'select' },
+  { key: 'status', header: '현재 상태', type: 'status' },
   { key: 'platformSalesRatio', header: '플랫폼 판매 비중', type: 'select' },
   {
     key: 'collectibleChannels',
@@ -98,7 +99,7 @@ export const LEAD_FIELDS: LeadFieldDef[] = [
   { key: 'contactPosition', header: '담당자 직책', type: 'select' },
   { key: 'email', header: '이메일', type: 'email' },
   { key: 'phone', header: '연락처', type: 'phone_number' },
-  { key: 'mainPain', header: '주요 Pain', type: 'rich_text' },
+  { key: 'mainPain', header: '주요 Pain', type: 'multi_select' },
   { key: 'recommendedProducts', header: '추천 프로덕트', type: 'multi_select' },
   { key: 'keyEvent90d', header: '핵심 이벤트 (90일내)', type: 'rich_text' },
   { key: 'keyEventDate', header: '핵심 이벤트 날짜', type: 'date' },
@@ -108,7 +109,7 @@ export const LEAD_FIELDS: LeadFieldDef[] = [
     header: 'Next Meeting Agenda',
     type: 'rich_text',
   },
-  { key: 'recontactTrigger', header: '재접촉 트리거', type: 'rich_text' },
+  { key: 'recontactTrigger', header: '재접촉 트리거', type: 'multi_select' },
   { key: 'currentTools', header: '현재 사용 툴', type: 'rich_text' },
   { key: 'memo', header: '메모', type: 'rich_text' },
 ];
@@ -137,6 +138,23 @@ export const SELECT_OPTIONS = {
   internalApproval: ['혼자 결정', '팀장·대표 승인 필요', '이사회·예산위'],
   fitTier: ['A — 즉시', 'B — 육성', 'C — 장기', 'D — 리사이클'],
   erpUsage: ['사용 중', '미사용', '알 수 없음'],
+  category: [
+    '패션·의류',
+    '라이프스타일',
+    '스포츠·아웃도어',
+    '뷰티 ❌',
+    'F&B ❌',
+    '기타',
+  ],
+  mainPain: [
+    '데이터 수집',
+    'CRM 캠페인',
+    '대시보드',
+    '보증서',
+    '플랫폼→DTC 전환',
+    '광고 효율',
+  ],
+  recommendedProducts: ['Connect', 'Dashboard', 'Engage', '보증서'],
 } as const;
 
 /** 빈 레코드 생성 */
@@ -163,13 +181,13 @@ export function createEmptyLeadRecord(brandName = ''): LeadRecord {
     contactPosition: '',
     email: '',
     phone: '',
-    mainPain: '',
+    mainPain: [],
     recommendedProducts: [],
     keyEvent90d: '',
     keyEventDate: '',
     nextMeetingDate: '',
     nextMeetingAgenda: '',
-    recontactTrigger: '',
+    recontactTrigger: [],
     currentTools: '',
     memo: '',
   };
