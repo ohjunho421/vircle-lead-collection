@@ -816,7 +816,7 @@ ${ceoName ? `대표자명: "${ceoName}"` : ''}
 응답은 반드시 "YES" 또는 "NO"로만 답변해주세요.`;
 
     // Fallback 로직 적용
-    const models = ['gemini-3-pro-preview', 'gemini-2.5-pro'];
+    const models = ['gemini-3-pro-preview', 'gemini-3.5-flash-lite'];
     let response: GoogleAppsScript.URL_Fetch.HTTPResponse | null = null;
 
     for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {

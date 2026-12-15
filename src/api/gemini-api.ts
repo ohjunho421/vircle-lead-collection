@@ -5,13 +5,13 @@ import { URLFetch } from './url-fetch';
 
 /**
  * 🔄 Gemini API 호출 with 자동 fallback (공통 헬퍼)
- * gemini-3-pro-preview 실패 시 gemini-2.5-pro로 재시도
+ * gemini-3-pro-preview 실패 시 gemini-3.5-flash-lite로 재시도
  */
 export function callGeminiWithFallback(
   prompt: string,
   maxRetries = 3
 ): GoogleAppsScript.URL_Fetch.HTTPResponse | null {
-  const models = ['gemini-3-pro-preview', 'gemini-2.5-pro'];
+  const models = ['gemini-3-pro-preview', 'gemini-3.5-flash-lite'];
 
   for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
     const model = models[modelIndex];
@@ -478,7 +478,7 @@ function createGeminiUrlFetch(
   return {
     requests: [
       createGeminiRequest(prompt, maxTokens, 'gemini-3-pro-preview'),
-      createGeminiRequest(prompt, maxTokens, 'gemini-2.5-pro'),
+      createGeminiRequest(prompt, maxTokens, 'gemini-3.5-flash-lite'),
     ],
     handler: responses => {
       const response = responses[0];
@@ -544,7 +544,7 @@ function createGeminiUrlFetchWithGrounding(
   return {
     requests: [
       createGeminiRequestWithGrounding(prompt, 2048, 'gemini-3-pro-preview'),
-      createGeminiRequestWithGrounding(prompt, 2048, 'gemini-2.5-pro'),
+      createGeminiRequestWithGrounding(prompt, 2048, 'gemini-3.5-flash-lite'),
     ],
     handler: responses => {
       const response = responses[0];

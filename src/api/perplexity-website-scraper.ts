@@ -8,7 +8,7 @@ function callGeminiWithFallback(
   prompt: string,
   maxOutputTokens = 2048
 ): GoogleAppsScript.URL_Fetch.HTTPResponse | null {
-  const models = ['gemini-3-pro-preview', 'gemini-2.5-pro'];
+  const models = ['gemini-3-pro-preview', 'gemini-3.5-flash-lite'];
 
   for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
     const model = models[modelIndex];
@@ -243,7 +243,7 @@ ${cleanedHtml}
 확실하지 않으면 "분석 불가"라고 답해주세요.`;
 
     // Fallback 로직 적용
-    const models = ['gemini-3-pro-preview', 'gemini-2.5-pro'];
+    const models = ['gemini-3-pro-preview', 'gemini-3.5-flash-lite'];
     let response: GoogleAppsScript.URL_Fetch.HTTPResponse | null = null;
 
     for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
@@ -1887,7 +1887,7 @@ export function extractBusinessNumberByOcr(
 **응답 형식 (정확히):**
 사업자번호: [10자리 숫자 또는 '정보 없음']`;
 
-    const models = ['gemini-3-pro-preview', 'gemini-2.5-pro'];
+    const models = ['gemini-3-pro-preview', 'gemini-3.5-flash-lite'];
     for (const model of models) {
       try {
         const response = UrlFetchApp.fetch(
