@@ -473,7 +473,7 @@ function callGeminiAPI(prompt: string): string | null {
       return null;
     }
 
-    const models = ['gemini-3-pro-preview', 'gemini-2.5-pro'];
+    const models = ['gemini-3-pro-preview', 'gemini-3.5-flash-lite'];
     let response: GoogleAppsScript.URL_Fetch.HTTPResponse | null = null;
 
     for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {

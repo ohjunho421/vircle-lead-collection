@@ -180,7 +180,7 @@ export function searchBusinessNumberWithGemini(
 - 확실하지 않으면 "정보 없음"`;
 
     // Fallback 로직 적용
-    const models = ['gemini-3-pro-preview', 'gemini-2.5-pro'];
+    const models = ['gemini-3-pro-preview', 'gemini-3.5-flash-lite'];
     let response: GoogleAppsScript.URL_Fetch.HTTPResponse | null = null;
 
     for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
